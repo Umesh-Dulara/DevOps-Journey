@@ -1,0 +1,54 @@
+Q1. You run git cat-file -p HEAD. The output shows a tree hash, a parent hash, an author line, and a commit message. What does the tree hash point to — and what would you find if you ran git cat-file -p on that tree hash?
+
+tree SHA point to the last commit of the current branch in your local repo.
+git cat-file -p <hash> lets you drill down the root repo file system.it list the all the files and directories inside your root directory with the file mode, object type, file name and the file SHA.blob is a single raw file sit on your root and tree is a subdirectry.You can use this SHA hashes to go down in subdirectories or raw file data.
+
+Q2. You create two files, a.txt and b.txt, both containing the exact same text hello devops. You commit both. How many unique blob objects exist in .git/objects for those two files, and why?
+
+A blob (binary large object) is a fundamental object type that store raw contents of a single file without its metadata like filename, permissions or timestamps.Git calculates a 40 character SHA-1 hash based on a small header combined with files exact byte contents.That hash becomes the blobs unique id.Since two files hold the same content there is only one blob exist.
+
+Q3. You change a single character in a.txt and commit again. What changes — the blob hash, the tree hash, the commit hash — and what stays the same?
+
+tree hash - tree represent a single directory.Its hash is calculated from a sorted list of files(blobs) and subdirectories (child trees) directly inside that folder.
+commit hash - is calculated from a plain text summary of the project snapshot and its metadata.It includes root tree hash, parent commit hash(exclueded for the initial commit), auther (name, email, unix timestamp,timezone), commiter(name, email, unix timestamp, timezone) and a blank line followed by the commit message.
+
+So all three hashes change.Blob change because the file has modified.tree hash change because blob hash is changed.commit hash change because root tree hash is changed and the time stamp is changed.
+
+Untouched file and tree, previous objects in .git/objects/ hashes stays the same.
+
+Q4. You run cat .git/refs/heads/main. All you see is a 40-character hex string. What exactly is that string, and what does it tell you about what a Git branch really is under the hood?
+
+It is the last commit hash of main branch.That commit object point to the root tree object of that branch which point to the blob and child tree objects in that root tree.
+
+A branch is a light weight moveable pointer.It does not copy files or store list of commits.Its simply a 41 byte file containing a single commit SHA-1 hash.Because each commit point to its parent branch, storing just the latest commit hash is enough to reconstruct the entire branch history backward.
+
+Q5. You create a new branch with git branch new-branch. Now .git/refs/heads/new-branch exists and contains the same hash as main. Without running any commands, what does that tell you about how Git stores branches — are they copies of the codebase?
+
+No it does not copy any files.When you create a new branch from the current branch that branch should include the all the files from the current branch.With the last commit hash you can reconstruct all the file till that point of the current branch.So there is no need for copy.Just the blueprint is enough for git to recreate the files.So when you apply changes to the new branch, main branch stays untouched.After commiting to the new branch the SHA-1 change and commit object contains its parent SHA-1 hash.So you can time travel inside your branches.
+
+Q6. You manually delete .git/refs/heads/new-branch with rm. What just happened to the branch? Is the commit it pointed to gone? How would you recover it?
+
+Its only gone from the heads/.The objects still hold the every commit you made in new branch.If those commit are unreachable from any other branch or tag, git log wont show them anymore.You can use git reflog to find the deleted commit hash.It records everytime HEAD or a branch pointer moved.So you can grab the last commit SHA of new branch from reflog and git branch new-branch <last commit SHA> 
+
+Q7. You run git checkout <sha> and Git says "you are in detached HEAD state." What does .git/HEAD contain now — and what does it normally contain when you're on a branch?
+
+It contains a raw 40 character commit SHA-1 hash.Normally it contains a ref: poiter to the current branch's last commit.
+
+Q8. A teammate says: "I'll just amend my last commit to fix the typo in the message, it's the same code so the hash won't change." Are they right? What actually changes and why?
+
+No they are wrong.It will create a new hash anyway.Because of the timestamp and commit message difference.Git creates a brand new object with your current staged changes + the previous commit's parent + your updated commit message and write a new SHA hash into /objects.Then git update your current branch file to point to the new commit object instead of old one.The old commit object stays dangling in /objects until git gc remove it.
+
+Q9. (Find the flaw) A CI system stores the branch name main as the identifier of "the code that passed tests," then deploys whatever main currently points to two hours later. What's the flaw in using a branch name as a trustworthy identifier for tested code?
+
+If someone pushed in that gap in deployment It will push untested version to the production.And to trace what version is running in production becomes harder.
+This happens because a branch is just a mutable pointer that is 40 character long commit hash that changes whenever new commits are pushed or amended. 
+
+Q10. (Script question) Write a short bash script (using only commands covered up to Day 37: git cat-file, git ls-tree, basic shell) that:
+
+Takes the current HEAD commit
+Prints the type and hash of every blob directly under the top-level tree
+Outputs the size of each blob (using git cat-file -s <hash>)
+
+
+/home/umesh-dulara/Desktop/devops-journey/phase3-cicd/Git_objects
+
