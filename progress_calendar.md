@@ -1,6 +1,7 @@
 # 📅 DevOps Journey — Progress Calendar
 
 > **Started**: October 7, 2026 | **Phase 1**: ✅ Complete | **Phase 2**: ✅ Complete | **Next**: Phase 3 — CI/CD 🚀
+> **n8n Side-Income**: 🟡 Started November 21, 2026 — Day 1 of 30
 
 ---
 
@@ -21,11 +22,11 @@
 | | | | | | | 1 |
 | **2** 🟢 | **3** 🟢 | **4** 🟢 | **5** 🟢 | 6 | **7** 🟢 | **8** 🟢 |
 | **9** 🟢 | **10** 🟢 | **11** 🟢 | 12 | **13** 🟢 | **14** 🟢 | 15 |
-| 16 | 17 | 18 | 19 | 20 | 21 | 22 |
+| 16 | 17 | 18 | 19 | 20 | **21** 🟡 | 22 |
 | 23 | 24 | 25 | 26 | 27 | 28 | 29 |
 | 30 | | | | | | |
 
-🟢 = Active study day
+🟢 = DevOps study day | 🟡 = n8n side-income day | 🟢🟡 = Both
 
 ---
 
@@ -79,18 +80,26 @@
 | **Day 34** | Docker CLI Cheat Sheet | — | ⏭️ | Skipped — reference only |
 | **Day 35** | 🛠️ Mini-Project | Nov 14 (Fri) | — | `docker-final-mini-project` — Phase 2 complete 🐳✅ |
 
+### n8n Side-Income Track (30-day sprint)
+
+| Day | Task | Date | Status | Notes |
+|-----|------|------|--------|-------|
+| **n8n Day 1** | Set up n8n | Nov 21 (Fri) | ✅ Done | Docker + account + licence key activated |
+| **n8n Day 1** | Webhook → JSON | Nov 21 (Fri) | ✅ Done | Test mode vs active mode understood. Respond to Webhook node. |
+| **n8n Day 1** | Expressions & Testing | Nov 21 (Fri) | ✅ Done | $json, $now, Edit Fields node pattern, execution log |
+
 ---
 
 ## Stats
 
 | Metric | Value |
 |--------|-------|
-| **Calendar days elapsed** | 39 (Oct 7 → Nov 14) |
+| **Calendar days elapsed** | 46 (Oct 7 → Nov 21) |
 | **Curriculum days completed** | 34 (Day 34 skipped — reference only) |
 | **Phase 1 complete** | ✅ (21/21) |
 | **Phase 2 complete** | ✅ (13/14 — Day 34 skipped by design) |
-| **Active study days** | 24 out of 39 |
-| **Consistency** | 62% (24/39 days active) |
+| **Active study days** | 25 out of 46 |
+| **Consistency** | 54% (25/46 days active) |
 | **Avg days completed per study day** | 1.42 |
 | **Double sessions** | 9 times (Days 32+33 on Nov 13 is the latest) |
 | **Study pattern** | Night owl 🦉 — peaks at 9 PM–2 AM |
@@ -122,6 +131,7 @@ Next up: Phase 3 — CI/CD Pipelines 🚀
 - [x] 🟢 Week 4 complete — first Docker mini-project (Nov 10)
 - [x] 🟢 Week 5 complete — production-ready Docker image (Nov 14)
 - [x] 🟢 Phase 2 complete → CI/CD begins 🚀 (Nov 14)
+- [x] 🟡 n8n side-income sprint started (Nov 21) 💰
 
 ---
 
@@ -129,4 +139,4 @@ Next up: Phase 3 — CI/CD Pipelines 🚀
 > Your strongest pattern: **double sessions** — you've done 2 curriculum days in a single sitting 9 times. That's where you get your speed advantage.
 
 > [!NOTE]
-> Updated: November 15, 2026 (00:53 IST)
+> Updated: November 21, 2026 (20:20 IST)

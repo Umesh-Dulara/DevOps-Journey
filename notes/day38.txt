@@ -1,0 +1,63 @@
+Foundational (Q1–Q3)
+
+1. You rebase a 3-commit feature branch onto a newer main without changing any of your code. Why do all 3 rebased commits get brand-new SHA hashes?
+
+when you rebase a branch git takes a copy of first commit of the feature branch and apply those commit changes to a temporary detached HEAD at main's tip, commit after commit.Then move the feature label from old branch from to that checked out branch.So eventhough you didnt change a single line of code git SHA id still change because the parent node is different, timestamp is different.
+
+2. You ran git rebase main on a feature branch you already pushed and shared with a teammate. What breaks for your teammate the next time they pull?
+
+Nothing breaks in this scenario because you rebase your branch after the push.But if you force push after rebase pull breaks.When teammate pull from feature branch it now points to a rebased branch with new commit SHA IDs.But the teammate still have old commit SHAs.Git sees diverged histories with identical code changes, resulting duplicate commits, a messy merge commit and merge conflicts.
+
+3. You just ran git rebase -i and accidentally dropped a commit you needed. Why can git reflog still recover it even though no branch points to it anymore?
+
+Because that commit object is still in /objects untill git gc delete it.That object contains everything it need to reconstruct the commit.reflog logs every single SHA your HEAD pointer ever visited.So currently the commit is unreachable log has the previously vistited log.
+
+Applied (Q4–Q7)
+
+4. A critical bug fix is sitting inside a half-finished feature branch alongside 8 unrelated, untested commits. Why would you cherry-pick that single commit to main instead of merging the branch?
+
+Because if you merge current commits to main you will be merging all those half finshed, unrelated and untested commits to main.with cherry pick you can grab the exact commit you fix the bug and apply it to the main instead of merging the full branch.
+
+5. Find the bug: What's wrong with this git bisect run test script for finding when status.txt stopped containing ok?
+
+bash
+#!/usr/bin/env bash
+grep -q '^ok$' status.txt
+echo "checked"
+
+The echo fires anyway because there is no logic behind it. grep -q will return the exit code and the echo runs.correct way -
+
+if grep -q '^ok$' status.txt; then
+	echo "checked"
+else
+	echo "Bad"
+	exit 1
+fi
+
+6. In the bisect lab, you create test.sh inside the repo without committing it before running git bisect run. What would break if you had committed test.sh in HEAD instead?
+
+git bisect checks out to the mid commit before running the script.So when you commit test.sh to the head it does not exist in the checked out commit.Since it does not exist the run command will exit with a non 0 code marking every commit as bad except the last commit. 
+
+7. Script-writing: Write a bash script bisect_check.sh for git bisect run that marks a commit good only if app.py has valid Python syntax and status.txt contains ok.
+
+/home/umesh-dulara/Desktop/devops-journey/phase3-cicd/Git_bisect/git_bisect.sh
+
+Challenging (Q8–Q10)
+
+8. A bug was introduced somewhere in the last 1,000 commits on main. Roughly how many steps will git bisect take to isolate it, and why does it stay fast even on huge histories?
+
+maximum 10 steps
+because it use binary search instead of linear search.it alway jump to the middle commit and next checkpoint is decided from weather current commit has the bug or not.Every check eleminates the all remaining possibities by 50% at once.
+
+9. You cherry-pick a hotfix commit from feat/payments onto main, and two days later you merge feat/payments into main. Why might Git merge cleanly, and in what situation could that earlier cherry-pick cause a conflict?
+
+Git compare two tips of the branches against their common ancestor commit.Git sees both commits has identical changes and merge them cleanly.
+If the both branches has changed the cherry picked code you will hit merge conflicts because when git compares two tips against their common ancestor the commits are different.
+
+10. In a trunk-based workflow, a team enforces rebasing feature branches onto main before merging instead of creating merge commits. What problem does this solve when you later need to run git bisect on main?
+
+When you merge branches instead of rebasing the main branch becomes none linear.So when bisect runs it has to navigate through branching paths and merge commits making it harder to tell which side of a merge introduced the bug or landing on a merge commit itself rather than actual change.Developers often commit half woking code that does not compile or pass tests and only fix them right before merging them on last commit of the branch.when git bisect jump on to those commits that contain half written versions inside a merged branch, builds fail and tests break for unrelated reasons.When you rebase before merging to main every individual commit in the line builds cleanly and represent a working state.So git bisect wont trip over unrelared reasons.When you rebase feature branch on to main, the main's tip becomes their common ancestor.When you merge them after, tips of the branches has a direct unbrocken path throgh feature branch's commits.So git does not create new commits.It simply move the main label to the tip of feature branch.
+
+
+
+

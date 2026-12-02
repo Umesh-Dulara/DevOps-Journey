@@ -1,0 +1,26 @@
+# Pushing notes/, phase1-linux/, phase2-docker/, and root files
+
+# Ignore future phase directories
+phase4-monitoring/
+phase5-aws/
+
+# Ignore future phase trackers
+phase3_tracker.md
+phase4_tracker.md
+phase5_tracker.md
+
+# Gemini config (not needed in public repo)
+GEMINI.md
+TEACHING_RULES.md
+.agents
+n8n/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+.gitignore
