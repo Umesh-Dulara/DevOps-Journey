@@ -1,0 +1,61 @@
+Foundational (Q1–Q3)
+1. You create a workflow with a single run: ls -la step and forget actions/checkout@v4. The job succeeds, yet none of your repository's files appear — why is the directory empty?
+
+when github actions run the workflow it spins up a brand new virtual machine in a cloud and start the jobs. If actions/checkout@v4 is mentioned ,then checkout to the pointed version tag of github actions/checkout which contain the script that knows how to run git clone.It clone the triggered commit or the specific commit if mentioned.In this case only a brandnew vm was started with no code files inyour repo thats why the directory is empty.
+
+2. Your workflow defines two jobs: build writes /tmp/artifact.txt, and test tries to read /tmp/artifact.txt. Even if test happens to start after build finishes, why won't it find the file?
+
+because each job runs in a seperate vm.So eventhough the test start after build finished the file only exist on build's vm.You need to explicitly upload them to github's artifact storage in the first job and download them in the second job.
+
+build - actions/upload-artifact@v4
+test - actions/download-artifact@v4
+
+3. Inside a single job, you have three run: steps: lint, test, and package. During a run, the test step exits with code 1 and the package step is skipped, while a second job in the same workflow keeps running. Why do steps and jobs behave differently here?
+
+Because jobs are executed parellaly and steps are executed sequentially.Github actions set -e for run: steps by default which stops the execution on error.Thats why package step was skipped.On the contrast of jobs, they are independent.Each job runs in a seperate vm.So even though the first job failed the second job still runs unless they are connected with needs:
+
+Applied (Q4–Q7)
+
+4. Find the bugs: You save this file as .github/workflow/ci.yml and push to main, expecting ruff to lint app.py. Spot two reasons this won't work as intended:
+yaml
+name: CI
+on: [push]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ruff check app.py
+
+1-Because you pushed the ci.yml to wrong path.github actions strictly requires the plural folder name .github/workflows/.Since the ci.yml is in the wrong path github completely ignores the file and never runs it at all.
+2-ci.yml does not have the uses: actions/checkout so the app.py or any dependencies does not exist in the vm
+3-Because installing ruff step is skipped.
+
+5. You set your workflow trigger to on: push: paths: ["app/**"] to avoid wasting runner minutes. Later, someone modifies only Dockerfile and pushes to main — what happens to the workflow, and why can paths: filtering backfire if it's too narrow?
+
+Workflow wont run because dockerfile is usually located in the root of repo.So no job runs.This backfires as brocken builds/diploys slips into main untested.PRs get stuck if you have enabled rules requiring that CI job to pass before merging to main.
+
+6. Your team in UTC+5:30 adds schedule: - cron: "0 2 * * 1" expecting a weekly Monday 2:00 AM local run, and omits workflow_dispatch. What two headaches does this create when Monday arrives or when you need to test a workflow fix?
+
+github actions cron schedules always run in UTC.So when monday arrives or you need to test the workflow, it will run after 5:30 hours late.workflow_dispatch adds a run workflow button in the github actions UI so you can run the workflow any time.Since it was omitted you cannot run the workflow on demand.If you push a commit or wants to test it you have to wait untill next monday 7:30 a.m. to run the workflow. 
+
+7. Script-writing: Write a bash script check_workflows.sh (using Phase 1 tools only) that scans every .yml/.yaml file under .github/workflows/ and exits non-zero if any file contains tab characters, omits actions/checkout, or references an action pinned to @main or @master.
+
+/home/umesh-dulara/Desktop/devops-journey/phase3-cicd/workflow_check/check_workflow.sh
+
+
+Challenging (Q8–Q10)
+
+8. In a workflow, you write uses: actions/checkout@main instead of pinning a major version like @v4 (or a commit SHA). Why can a pipeline that passed yesterday suddenly break—or execute untrusted code—tomorrow without anyone changing a single file in your repo?
+
+because main is a mutable branch reference.Wich means if github actions' main is moved the pipeline could break.Since you are cloning from someone elses repo, you dont need to change anything on your repo to break or execute untrusted code.
+
+9. Your Flask tests pass on your laptop, so you add actions/checkout@v4 followed by run: pytest on ubuntu-latest—and it fails with missing Python packages and no Redis running. Why did it work locally but fail on the runner, and how does the runner lifecycle force you to design CI differently from a persistent server?
+
+Because that ubuntu vm start with bare minimum packages.You have to install other packages and dependencies on the job steps before running tests.
+Because CI runners are ephemeral you cannot manually ssh in and install dependencies.Instead your workflow must be fully self contained and declaritive.Every run must automatically install dependencies, spin up required backing services dynamically and use dependency caching to keep fresh builds fast.
+
+10. Compare running a workflow on ubuntu-latest (GitHub-hosted) versus a self-hosted runner on a persistent VM. If Job Run #1 leaves behind a modified file or background process, how do the two runner types behave differently on Job Run #2?
+
+github hosted behaviour is explained in q2.
+If the self hosted runner has a persitent vm, that means the data is persistant.So when job 2 runs it can interact with the job 1's modified files or background processes.But this lefovers could cause errors too.Eventhough the actions/checkout reset the git tracked files, untracked files remain on disk.This can speed up next builds or corrupt next run with stale state and fill up the disk.That leftover processes from job 1 could hold open ports, which job 2 also need, consume RAM and CPU or leak data between runs unless your workflow cleans them up.
+
