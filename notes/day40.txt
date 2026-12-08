@@ -1,0 +1,53 @@
+1. You define APP_ENV: staging at the workflow level, APP_ENV: production inside a job's env:, and APP_ENV: local on one step inside that job. Which value does that step see, and what do the other steps in the same job see?
+
+a step sees workflow level, job level and only its step level variables.But you are assigning different values to the same variable.Because of that the variable gets overwritten.So that step only see local.other steps only see production unless another job does not overwrite the APP_ENV.
+
+2. In Step 1 of a job, you run export API_URL="https://example.com", and in Step 2 echo "$API_URL" prints nothing. Why did export disappear between steps on the same runner, and how does GitHub Actions let one step persist an environment variable for later steps?
+
+each step runs in an individual shell.After the command is executed that shell is gone.Environment varibles only pass downward to the current shell's children, never upward or sideways to the siblings.So when echo command runs that variable is erased from the runner's memory.
+Github actions lets you keep variable persistant between jobs by writing them to $GITHUB_ENV file.Github actions reads this special file after the step finishes and injects the variable into the environment of all subsequent steps in the same job.
+
+3. You need to pass two values into a workflow: LOG_LEVEL=info and DOCKER_TOKEN. Both work if stored as repository secrets—so why is storing LOG_LEVEL as a secret a bad habit, and what goes wrong if you store DOCKER_TOKEN as a vars variable instead?
+
+LOG_LEVEL is an environment variable that controls how detailed an application's or a tool's log output should be.Applications generally filter logs by severity hierarchy.Setting a level prints that level and everything more severe below it.When you set a variable as a secret github masks that value in everything; logs,terminal outputs etc.So if you set LOG_LEVEL as a secret github will mask "info" word from everything making it harder to read logs and debug.On the other hand if you set a sensitive variable as a var, that secret can leak in plain text.And unlike secrets, repository vars are passed to workflows triggered by PRs from forked repositories.An external contributor could open a malicious PR that prints repository vars and steal docker credentials.
+
+Applied (Q4–Q7)
+
+4. Find the bugs: Spot two reasons this workflow snippet fails to print the expected tag in the second step:
+
+yaml
+steps:
+  - run: echo "tag=v1.2" >> "$GITHUB_ENV"
+  - run: echo "Deploying ${{ steps.build.outputs.tag }}"
+
+first you havent set a step id to the variable defining step.To reference steps.build.outputs.tag, the first step needs id: build.Without it steps.build does not exist and evaluates to empty.
+second you are writing variable into $GITHUB_ENV which creates a environment variable instead of step output and trying to pull it from $GITHUB_OUTPUT using github output expression.
+You need to either set a step id to the first step or read the variable from $GITHUB_ENV using $tag or {{ env.tag }}.
+
+
+5. GitHub Actions automatically masks registered secrets in logs as ***. Why can running echo or string operations on a secret inside a step still leak it in the logs?
+
+
+
+6. Every workflow automatically receives a GITHUB_TOKEN without you creating a secret. If a workflow only runs pytest on your repository, what is the risk of omitting permissions: instead of setting permissions: contents: read?
+
+
+
+7. Script-writing: Write a bash script audit_workflows.sh (using Phase 1 tools only) that scans every .yml/.yaml file under .github/workflows/ and exits non-zero if any workflow omits a top-level permissions: key or uses ${{ ... }} directly inside a run: command.
+
+
+
+Challenging (Q8–Q10)
+
+8. A contributor opens a PR titled fix"; id; # against a workflow containing run: echo "${{ github.event.pull_request.title }}". Trace the exact order of operations between GitHub's expression engine and the Linux shell to explain why id executes—and why moving the expression into env: stops it.
+
+
+
+9. A public repo accepts pull requests from external forks and runs a pull_request workflow that references secrets.DOCKER_TOKEN. What happens when a fork opens a PR, and why does GitHub enforce this behavior even if the fork didn't touch anything under .github/workflows/?
+
+
+
+10.You have a two-job workflow (build and deploy) where build writes IMAGE_TAG=abc123 to "$GITHUB_ENV" and DOCKER_PASSWORD is placed in workflow-level env:. Why won't deploy see IMAGE_TAG, and why is scoping a short-lived DOCKER_TOKEN only to the single push step safer than putting a password in workflow-level env:?
+
+
+
