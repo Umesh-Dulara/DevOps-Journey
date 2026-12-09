@@ -1,7 +1,6 @@
 # 📅 DevOps Journey — Progress Calendar
 
-> **Started**: October 7, 2026 | **Phase 1**: ✅ Complete | **Phase 2**: ✅ Complete | **Next**: Phase 3 — CI/CD 🚀
-> **n8n Side-Income**: 🟡 Started November 21, 2026 — Day 1 of 30
+> **Started**: October 7, 2026 | **Phase 1**: ✅ Complete | **Phase 2**: ✅ Complete | **Phase 3**: 🔄 In Progress (Day 40/56) 🚀
 
 ---
 
@@ -22,11 +21,21 @@
 | | | | | | | 1 |
 | **2** 🟢 | **3** 🟢 | **4** 🟢 | **5** 🟢 | 6 | **7** 🟢 | **8** 🟢 |
 | **9** 🟢 | **10** 🟢 | **11** 🟢 | 12 | **13** 🟢 | **14** 🟢 | 15 |
-| 16 | 17 | 18 | 19 | 20 | **21** 🟡 | 22 |
-| 23 | 24 | 25 | 26 | 27 | 28 | 29 |
+| **16** 🟢 | 17 | 18 | 19 | 20 | 21 | 22 |
+| 23 | 24 | 25 | 26 | 27 | 28 | **29** 🟢 |
 | 30 | | | | | | |
 
-🟢 = DevOps study day | 🟡 = n8n side-income day | 🟢🟡 = Both
+## December 2026
+
+| Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+|-----|-----|-----|-----|-----|-----|-----|
+| | **1** 🟢 | **2** 🟢 | 3 | 4 | **5** 🟢 | 6 |
+| 7 | **8** 🟢 | **9** 🟢 | 10 | 11 | 12 | 13 |
+| 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+| 21 | 22 | 23 | 24 | 25 | 26 | 27 |
+| 28 | 29 | 30 | 31 | | | |
+
+🟢 = DevOps study day
 
 ---
 
@@ -80,13 +89,15 @@
 | **Day 34** | Docker CLI Cheat Sheet | — | ⏭️ | Skipped — reference only |
 | **Day 35** | 🛠️ Mini-Project | Nov 14 (Fri) | — | `docker-final-mini-project` — Phase 2 complete 🐳✅ |
 
-### n8n Side-Income Track (30-day sprint)
+### Phase 3 — CI/CD Pipelines
 
-| Day | Task | Date | Status | Notes |
-|-----|------|------|--------|-------|
-| **n8n Day 1** | Set up n8n | Nov 21 (Fri) | ✅ Done | Docker + account + licence key activated |
-| **n8n Day 1** | Webhook → JSON | Nov 21 (Fri) | ✅ Done | Test mode vs active mode understood. Respond to Webhook node. |
-| **n8n Day 1** | Expressions & Testing | Nov 21 (Fri) | ✅ Done | $json, $now, Edit Fields node pattern, execution log |
+| Day | Topic | Date | Score | Notes |
+|-----|-------|------|-------|-------|
+| **Day 36** | Git Workflows: GitFlow vs Trunk-Based | Nov 16 (Mon) | — | `branch_check/branch_check.sh` |
+| **Day 37** | Git Internals | Nov 29 (Sun) | — | `Git_objects/git_objects.sh` |
+| **Day 38** | Rebase, Cherry-pick, Bisect | Dec 1 (Tue) | — | `Git_bisect/git_bisect.sh` (Dec 2) |
+| **Day 39** | GitHub Actions: Anatomy & First Workflow | Dec 5 (Sat) | — | `workflow_check/check_workflow.sh` |
+| **Day 40** | Env Vars, Secrets & Contexts | Dec 9 (Wed) | 9.5/10 | `audit_workflows/audit_workflows.sh` (started Dec 8) |
 
 ---
 
@@ -94,13 +105,14 @@
 
 | Metric | Value |
 |--------|-------|
-| **Calendar days elapsed** | 46 (Oct 7 → Nov 21) |
-| **Curriculum days completed** | 34 (Day 34 skipped — reference only) |
+| **Calendar days elapsed** | 64 (Oct 7 → Dec 9) |
+| **Curriculum days completed** | 39 (Day 34 skipped — reference only) |
 | **Phase 1 complete** | ✅ (21/21) |
 | **Phase 2 complete** | ✅ (13/14 — Day 34 skipped by design) |
-| **Active study days** | 25 out of 46 |
-| **Consistency** | 54% (25/46 days active) |
-| **Avg days completed per study day** | 1.42 |
+| **Phase 3 progress** | 🔄 (5/21 — Days 36–40 complete) |
+| **Active study days** | 31 out of 64 |
+| **Consistency** | 48% (31/64 days active) |
+| **Avg days completed per study day** | 1.26 |
 | **Double sessions** | 9 times (Days 32+33 on Nov 13 is the latest) |
 | **Study pattern** | Night owl 🦉 — peaks at 9 PM–2 AM |
 
@@ -111,9 +123,7 @@
 ```
 Phase 1:  ████████████████████████████ 21/21 ✅ COMPLETE
 Phase 2:  ████████████████████████████ 14/14 ✅ COMPLETE
-              Phase 2 finished Nov 14 — right on schedule!
-
-Next up: Phase 3 — CI/CD Pipelines 🚀
+Phase 3:  ███████░░░░░░░░░░░░░░░░░░░░░  5/21 🔄 IN PROGRESS (Day 40/56)
 ```
 
 ---
@@ -131,7 +141,7 @@ Next up: Phase 3 — CI/CD Pipelines 🚀
 - [x] 🟢 Week 4 complete — first Docker mini-project (Nov 10)
 - [x] 🟢 Week 5 complete — production-ready Docker image (Nov 14)
 - [x] 🟢 Phase 2 complete → CI/CD begins 🚀 (Nov 14)
-- [x] 🟡 n8n side-income sprint started (Nov 21) 💰
+- [x] 🟢 First GitHub Actions workflow + audit script (Dec 5–9)
 
 ---
 
@@ -139,4 +149,4 @@ Next up: Phase 3 — CI/CD Pipelines 🚀
 > Your strongest pattern: **double sessions** — you've done 2 curriculum days in a single sitting 9 times. That's where you get your speed advantage.
 
 > [!NOTE]
-> Updated: November 21, 2026 (20:20 IST)
+> Updated: December 9, 2026 (16:41 IST)
