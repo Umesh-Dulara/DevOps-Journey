@@ -27,27 +27,35 @@ You need to either set a step id to the first step or read the variable from $GI
 
 5. GitHub Actions automatically masks registered secrets in logs as ***. Why can running echo or string operations on a secret inside a step still leak it in the logs?
 
-
+Secrets can still leak to logs if their format changes or they bypass standard log filtering.if you use base64/hex/URL encoding with an echo it prints encoded string in plain text which anyone can decode in seconds.Reversing the string, intserting spaces, characters or splitting it across multiple lines bypasses the exact match filter.Printing a JSON config file or API response that escapes characters inside the secret can prevent github from matching it.Multiline secrets often fail to mask reliably because different tools and shells normalize line endings or prints one line at a time, breaking the exact multiline match.
 
 6. Every workflow automatically receives a GITHUB_TOKEN without you creating a secret. If a workflow only runs pytest on your repository, what is the risk of omitting permissions: instead of setting permissions: contents: read?
 
+If you ommit permissions from the workflow it falls back to the repository or organization's default GITHUB_TOKEN settings.If that token has full read and write permissions, workflow could tamper with the code by pushing commits or tags directly to the repo, publish packages or releases, post comments, edit issues/PRs or tweak checks.Even if your repo default is read only today, a maintainer flipping the setting tommorow widens this workflow without touching yaml by breaking the self containability of the workflow.
 
+permissions: contents: read give the workflow least privileges over the repo.actions/checkout can clone the repo and every other GITHUB_TOKEN scope drop to none.Make the workflow self contained.
 
 7. Script-writing: Write a bash script audit_workflows.sh (using Phase 1 tools only) that scans every .yml/.yaml file under .github/workflows/ and exits non-zero if any workflow omits a top-level permissions: key or uses ${{ ... }} directly inside a run: command.
 
-
+~/Desktop/devops-journey/phase3-cicd/audit_workflows/audit_workflows.sh
 
 Challenging (Q8–Q10)
 
 8. A contributor opens a PR titled fix"; id; # against a workflow containing run: echo "${{ github.event.pull_request.title }}". Trace the exact order of operations between GitHub's expression engine and the Linux shell to explain why id executes—and why moving the expression into env: stops it.
 
+When payload arrives github sets github.event.pull_request.title to the literal string fix"; id: #.Expression engine rewrites the yaml text before starting the shell.Github replaces run: echo "${{...}}" into echo "fix"; id: #".Then runner spawns a shell and writes that rewritten command or script and executes it.when bash execute that command it execute echo command.; mark the end of echo.then id is the next command.; end that command and #" starts a comment.
 
+In env github resolve command output to fix"; id; # as a key value pair.not a shell command.When spawning a shell, runner passes the variable in the process environment.The script text is just just echo "$PR_TITLE" as in one command, one quoted argument.Since parameter expansion happens after syntax parsing bash replaces the varible key with its value.It does not reparse ;,", or # as shell syntax and runs echo with one literal argument fix"; id; #.  
 
 9. A public repo accepts pull requests from external forks and runs a pull_request workflow that references secrets.DOCKER_TOKEN. What happens when a fork opens a PR, and why does GitHub enforce this behavior even if the fork didn't touch anything under .github/workflows/?
 
+When a fork opens a pull request against a public repo, github ommits the repository secrets and provides a read only GITHUB_TOKEN.github enforces this restriction even if the workflows was directly untouched.Because a PR still executes untrusted code from the fork in other files, such as source code, packages, lifecycle scripts or makefiles which could otherwise read and exfiltrate repository secrets.In this case any reference to secrets.DOCKER_TOKEN evaluates to an empty string.If a workflow step require the token to log into a regitry or push an image, that step will fail due to missing credentials.The automatically generated github token is downgraded to read only access for the repository, preventing workflow from pushing commits, creating releases or modifying issues and pull requests.
 
+Github enforces this because enven if a contributor leaves workflow files completely intact, the workflow almost always checks out and runs code from the PR branch.A malicious actor can simply place a script inside a unit test or build file that prints or send secrets to an external server.Once a secret is passed into a step's env block, any child process during the build or test phase can read that env variable.
 
 10.You have a two-job workflow (build and deploy) where build writes IMAGE_TAG=abc123 to "$GITHUB_ENV" and DOCKER_PASSWORD is placed in workflow-level env:. Why won't deploy see IMAGE_TAG, and why is scoping a short-lived DOCKER_TOKEN only to the single push step safer than putting a password in workflow-level env:?
 
+GITHUB_ENV is just a path to a temporary file on that runner's local disk.After each step finishes, the runner reads that file and injects its content into the environment of subsequent steps in the same job.Once the job ends, that runner environment is torn down.Jobs run parellaly which means the deploy runs while build still havent finished.Thats why deploy wont see the tag.
 
+Its safer scoping a short lived docker token only to the push step because only that step will see it.Workflow level env injects variable into every step across every job.Builds and tests execute repo code and transitive dependencies.Keeping credentials out of those steps means a bad postinstall script or test helper has nothing to grab.A short lived token expires in minutes by its own.But a static password works untill someone notices the leak and reset it.And passwords should not be passed as normal varibles in the first place.
 
