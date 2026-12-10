@@ -1,0 +1,59 @@
+1. A matrix defines 2 OSes and 3 Python versions, excludes 1 combination, and includes 1 extra combination. How many jobs does GitHub Actions spin up, and why are they isolated from each other?
+
+6 jobs if the keys does not match to existing combinations.If matched 5 jobs.
+They are isolated from each other because each job is run on a seperate VM.
+
+2. With fail-fast: true (the default) on a 6-job test matrix, Python 3.10 fails in 20 seconds while Python 3.12 takes 4 minutes. What happens to the other 5 jobs, and what problem does that create when debugging?
+
+With fail-fast: true github actions cancels all remaining jobs if one fails.
+The problem is you have to debug the first failing job to see the result of remainig job executions.
+
+3. A package job has needs: test, where test is a matrix job. Four matrix combinations pass and one fails — does package run, and why?
+
+No package wont run.Because a job with needs: only run if every job in needs finished with success or allowed to continue on error.If one cell in a matrix fails the as a whole fails.
+
+4. You set continue-on-error: ${{ matrix.experimental == true }} on a matrix job, and the Python 3.13 job exits with code 1. What status does that job report to a downstream needs: test job, and what is the danger of using continue-on-error: true on non-experimental test jobs?
+
+It depend on python 3.13 job actually has experimental: true.If the whole job or the cell has experimental: true downstream will recieve success.If not a failure.
+If you set continue on error blindly on the whole job instead of experimental: true, that will allow every cell fail silently.That would lead to broken packaging and broken releases.
+
+5. Your package job has needs: test and if: github.ref == 'refs/heads/main'. On a pull request targeting main, test passes — does package run, and what happens to the overall workflow run status when a job is skipped by if:?
+
+No package wont run.Because for a pull request github.ref is refs/pull/<number>/merge.
+A skipped job does not fail the workflow as long as nothing failed or cancelled.
+success + slipped = success
+all jobs skipped = skipped
+failure + skipped = failure
+cancelled + skipped = cancelled
+
+6. Find the bug: If ./run-tests.sh exits with code 1, what happens to the cleanup step below and why?
+
+yaml
+steps:
+  - run: ./run-tests.sh
+  - run: ./send-failure-alert.sh
+    if: failure()
+  - run: rm -rf /tmp/test-cache
+
+- represent a list in yaml.Inside a job it means a step.Key order inside a step does not matter.So putting if before or after run is the same as long as its one step.so when test fails alert is triggered.But a step without an explicit if: behaves as if: success(), meaning no earlier step in this job failed.so when test failed cleanup is skipped.
+The fix is to add if: ${{ ! cancelled() }} to the cleanup step.This gurentees cleanup runs independantly from previous steps and skipped when cancelled.
+
+7. You push 4 rapid commits to a feature branch without concurrency configured, and each run takes 8 minutes. What happens on GitHub's runners, and why is cancel-in-progress: true helpful on a PR test workflow but dangerous on a main deployment workflow?
+
+All commits will start running the workflow in their own runners.They will finish in same order they arrived.
+This is helpful in PR test workflows because only the last commit matters.It will give faster feedback on your latest PR.Help lower runner bill.Fewer shared resource collisions.
+Its dangerous in deployments because it will cancel a deployment in mid upload if the workflow is triggerd while still running.So you will end up with a broken production.
+
+8. Job build sets an output using $GITHUB_OUTPUT, and job deploy has needs: build. What goes wrong if you add if: always() to deploy without checking needs.build.result?
+
+deploy will run independantly from the build.Which means even on build fail, deploy will still run.with always() deploy stop caring how build finished.So on success, failure, cancelled or skipped deply still runs.If build crashes before writing to $GITHUB_OUTPUT everything that referenced with needs.build.output.<name> eveluates to empty string. 
+
+9. A workflow triggers on on: [push, pull_request] and has a publish job that uses a secret. Why isn't GitHub's fork-secret restriction enough to protect that job if you forget if: github.ref == 'refs/heads/main'?
+
+githubs fork-secret restrictions only blocks external forks.It does not block branches or PRs inside the same repo from using secrets.With this anyone with write access to the repo can publish unreviewed code with production credentials before review or merge.This will create duplicate publishes.if someone push a commit to the same repo branch and open a PR from it will trigger both push and pull_request, racing two publish jobs. 
+
+10. Write a workflow: Write a minimal GitHub Actions workflow YAML (exact action versions don't matter) with two jobs: lint (runs on ubuntu-latest and macos-latest with fail-fast: false) and notify (runs on ubuntu-latest only after lint finishes, and only if lint failed, printing which branch failed using an environment variable rather than inline ${{ ... }} in run:).
+
+~/Desktop/devops-journey/phase3-cicd/first_workflow/lint_notify.yml
+
+
