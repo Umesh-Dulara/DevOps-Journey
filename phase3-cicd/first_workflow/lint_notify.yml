@@ -1,0 +1,31 @@
+name: lint & notify
+on: [push, workflow_dispatch]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-ruff@v3
+      - run: ruff check .
+      - run: ruff format --check .
+
+  notify:
+    needs: [lint]
+    if: ${{ !cancelled() && needs.lint.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+        FAILED_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: echo "lint failed on $FAILED_BRANCH branch"
