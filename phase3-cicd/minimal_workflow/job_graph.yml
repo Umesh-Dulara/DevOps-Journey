@@ -1,0 +1,36 @@
+name: minimal
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v4
+      - run: echo "lint"
+  unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "test"
+  build:
+    needs: [lint, unit-test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "build"
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - run: echo "deploy staging"
+  deploy-prod:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: echo "deploy"
