@@ -1,0 +1,103 @@
+1. Your pipeline runs lint, tests, and builds on every push to main, and automatically deploys to production without anyone clicking approve. A teammate calls this "Continuous Delivery" — what's the distinction they're missing, and when would a team intentionally avoid full Continuous Deployment?
+
+The distinction they are missing is contionuous delivery and continuous deployment.In continuous delivery every change that passes automated tests are packaged and ready to deploy.But a human must manually push to the production.Continuous deployment on the other hand need no humen interaction.Every change that passes test are automatically deployed to the production.
+Teams avoid full continuous deployment in certain cases.
+Regulatory or compliance rules require human sign off - Critical industries like healthcare, banking, defence often legally require a named human approve or audit trail before production changes go live
+Test coverage isnt trustworthy enough yet - If automated tests dont reliably catch critical bugs, automated deployments are risky.
+Business timing - Marketing teams, B2B enterprise clients or customer support may need releases coordinated around production announcements, training or off peak hours rather than random commit times.
+High blast radius/ irreversible changes - complex database migrations, firmware updates or changes where quich roll back isnt easy often warrent a final human sanity check.
+
+(If the missing needs build and deploy will run regardless of test being passed.)
+
+2. In a pipeline, build (6 minutes) runs before lint (15 seconds), and both must pass before deploying. What breaks in practice with this ordering, and how does running lint and test in parallel before build change the feedback loop?
+
+If you build artifacts before lint it could package broken code but deploy wont run if the code is broken.Yet it will burn resources for building.When you run lint and test before build you can stop broken code from packaging and get a faster feedback.
+
+3. Your pipeline runs docker build once before deploy-staging, and then runs docker build a second time before deploy-prod on the same commit. What can go wrong between those two builds even though the Git commit didn't change?
+
+A lot of things can change between 2 builds beside commits.
+
+Unpinned dependencies, external packages - If package.json, requirements.txt or dockefile uses ^,~ r latest without a strict lockfile, a newly published minor/patch release from a third party can introduce a bug or breaking change.Pulling FROM node:20 or FROM ubuntu:latest in a docker build can pull a freshly updated OS/runtime layer with different pre-installed tools or library versions.
+
+Github hosted runner and action updates - OS versions that labled as latest periodically updates its underlying OS, Node/python versions, docker engine or pre installed CLI tools in the background.Using @v4 or @main on third party actions instead of a full commit SHA means the action auther can push a patch between 2 runs.
+
+Stale or corrupted cache - first run might start with a cold cache and fresh packages, while run 2 restores a partially corrupted or mismatched cache key.
+
+Secrets, tokens and permissions - API keys, cloud IAM tokens, TLS certifications or personal access tokens stored in github secrets can expire or be rotated between runs.Repository or organization level vars and secrets can be edited in the github UI without creating a commit.
+
+External services and network flakiness - Docker hub, npm, PyPI, github APIs or external test endpoints can experience downtime, network timeouts or HTTP request rate limits.
+
+Non deterministic tests and time sensitive logic - Race conditions, port collisions or async timing assumptions can pass once and fail on a slower runner VM.Tests or SSL cer checks that depend on the current system clock can break when crossing midnight, a new month/year or a hardcoded exipiration date.
+
+4. Your staging and production environments need different database URLs and API keys. If you aren't allowed to rebuild the container image per environment, how should those values reach the running app, and how does that connect to GitHub Actions environment: and secrets?
+
+Because the container image is build once secrets cannot be baked into image layers.Instead they must be injected at container's runtime.You can inject them via different methods.
+Environment variavles - Passing variables when starting the container (docker run -e DATABASE_URL=...) or defining them in kubernetes configmaps/Secrets, ECS task definitions or cloud run environment settings.
+Mounted secret files or volumes - Mounting a secret file into the container's file system at runtime for the app to read on startup.
+Cloud secrets managers at startup - Passing only a cloud IAM role to the container so the app fetches its variables directly from the secrets manager.
+
+A single build job creates and pushes one immutable tag without any environment specific secrets.Than you scope the deploy jobs with environment.Then you can add those different ULRs and API keys to each environment's environment secrets so deploy job can use them to configure the hosting platform.
+
+5. Find the bug: What is wrong with this workflow design if the goal is a safe, fail-fast CI/CD pipeline?
+
+yaml
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "lint" }]
+  test:
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "test" }]
+  deploy-staging:
+    needs: [lint]
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "deploy staging" }]
+  deploy-prod:
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "deploy prod" }]
+
+The bug is deploy staging only need lint.So even though the tests failed staging runs and cascades the effect downward.Which means untested code will deployed to production.
+
+6. You run a single-server web app where downtime during a deploy is unacceptable, and you have enough RAM to temporarily run two copies of the app at once. Between Recreate, Rolling, Blue/Green, and Canary, which strategy fits best here, and what does it buy you if the new version immediately crashes?
+
+Blue/Green
+Blue/Green deployment buys you instant rollbacks if the new versions crashes.
+
+7. Write the workflow: Write a minimal GitHub Actions job graph (YAML) for a push to main where lint and unit-test run in parallel, build waits for both, deploy-staging waits for build and targets the staging environment, and deploy-prod runs only after deploy-staging succeeds and targets the production environment.
+
+/home/umesh-dulara/Desktop/devops-journey/phase3-cicd/minimal_workflow
+
+8. A deploy to production passes the pipeline's smoke check, but 10 minutes later users hit a subtle bug. Why does "every deploy is reversible" require keeping previous image tags instead of overwriting :latest, and how would you roll back without waiting for a new build?
+
+If every pipeline run builds and pushes image with latest tag, the new broken build overwrite the working image in your registry.When you need to roll back after 10 mins, its very hard to find the working image because the tag has moved to the new image.
+In a blue/green setup simply flip the load balancer or reverse proxy back to previous blue target.(only if the previous environment still warm)
+If you are deploying using a container orchestrator or deploy script - update the deployment configuration to point back to previous immutable image tag and restart/redeploy using that image.
+In github actions you can trigger a dedicated rollback workflow or re run the previous successfull deploy job; which pulls the cached working image directly from registry and skips build steps entirly.
+
+9. Someone replaces environment: production (with a required reviewer) with if: github.ref == 'refs/heads/main' to "protect production." Why isn't that equivalent, and what does a GitHub environment give you that an if: condition cannot?
+
+This removes real security boundaries and leaves production unprotected against automated or unauthorized pushes.An if condition only checks where a workflow was triggered from, but environment enforces who can access production secrets and when deployment is allowed to proceed.
+They are not equal because :
+No human pause or sign-off needs to deployments.
+Anyone with write/merge access can deploy to production.
+Without environment boundary secrets remain exposed to the whole repository.
+
+Github environment gives you :
+Secret and variable isolation.
+Required reviewers to deploy.
+Deployment branch and tag policies.
+Wait timers.
+Deployment history and audit trails.
+Custom deployment protection rules.
+
+10. Suppose deploy-staging runs a smoke test after deploying, and deploy-prod has needs: deploy-staging. If you later add workflow_dispatch so an engineer can manually trigger only deploy-prod during an incident, what happens with that needs: chain—and what's the trade-off of bypassing staging for a hotfix or rollback?
+
+In github actions jobs with needs are require running needed jobs before running it.So you cant manually run only that job unless you skip the needed job conditianally or use a seperate workflow.
+pros - 
+Faster incident recovery.
+Immediate roll back to a proven artifact.
+cons - 
+Broken hot fixes hitting production blind.
+Staging drift : production ends up ahead of staging, which can cause confusion or conflicts on next normal deployment if staging isnt synced afterward.
+
