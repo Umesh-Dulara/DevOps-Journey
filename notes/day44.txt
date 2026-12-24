@@ -1,0 +1,69 @@
+1. GitHub-hosted runners start from a fresh VM on every job. If your test job already runs pip install -r requirements.txt, why does a second run without caching still re-download every package?
+
+Because the packages were not cached and the installed packages were deleted when the job finished.Second run start from a new runner so it has to re download them.
+
+2. You use hashFiles('requirements.txt') in your cache key instead of a static string like pip-cache-v1. What breaks in both directions if you use a static key instead?
+
+A static key wont change on new changes to the requirements.txt.
+When you use a hash the cache key changes on updates to the requirements.So lets say you add a new package to the requirements.Github will download it but wont cache it because key has not changed.So it has to download that package on every run.On the other hand if you delete a package from requirements github will still use it from cache because the key has not changed.This will cause confusion on what break the app.If you only cached ~/.cache/pip and pip install -r requirements.txt, it wont install old packages but it will bloat the cache.
+
+3. In actions/cache@v4, your exact key misses, so restore-keys restores an older cache. What happens to the newly installed dependencies at the end of the job, and what happens on the next run?
+
+They will be cached and a new key is assigned to the new cache with hash of the requirements.txt.The next run will pickup from that key if the requirements.txt has not changed
+
+4. Find the bug in this workflow step:
+
+yaml
+- uses: actions/cache@v4
+  with:
+    path: ~/.cache/pip
+    key: ${{ runner.os }}-pip-${{ hashFiles('*.py') }}
+
+usin .py glob is the bug.Because even changing the source code will lead to a cache key miss.So it will have to use a restore key or download packages again.
+
+5. Look at your Dockerfile in cicd-lab: you edit a single line in app.py and push. Which layers in the builder and runtime stages are rebuilt from scratch, and which ones are served from the type=gha cache?
+
+Since the COPY step is in the bottom, everything above it are served from the cache and everything below it rebuilt from scratch.
+
+6. Your team adds cache-from: type=gha to docker/build-push-action@v6 but forgets cache-to: type=gha,mode=max. What will you observe across 10 consecutive CI runs?
+
+Since team has only added cache from, only thing they get is already cached in type=gha.Anything else is redownloade and rebuilt on every CI run.
+
+7. Write a YAML snippet (steps:) using actions/cache@v4 that caches ~/.cache/pip for a matrix job running on both ubuntu-latest and macos-latest across Python 3.11 and 3.12, so each OS + Python version gets its own isolated cache and falls back cleanly when requirements.txt changes.
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: cache-${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            cache-${{ runner.os }}-pip-${{ matrix.python-version }}-
+            cache-${{ runner.os }}-pip-
+      - name: install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+8. A teammate opens a PR from feat/new-api and notices their first CI run gets a cache hit, even though feat/new-api has never run before. Meanwhile, a second PR feat/other cannot read the new cache created by feat/new-api. Why does GitHub Actions scope caches this way?
+
+This happens because github actions cache scope follows branch hierarchy and only flows downstream.
+Github does this for prevent cache poisoning and ensure clean and predictable baselines.
+Anyone, inclueding external contributors opening a PR from a fork can modify code or dependencies in a feature branch and run CI.If caches flowed upstream, a maicious or compromised PR could write a tampered dependency or corrupted docker layer into cache, which main would blindy trust and restore on the next run.Blocking sideways flow betweel sibling branches ensure an experimental dependency change in a branch doesnt pollute other branches.main branch act as the verified baseline for the entire repository.Every new feature branch or PR immediatly benefits from main's cache on its very first run.If two branches add conflicting package versions under same cache key prefix, keeping their caches isolated prevent them from constantly overwriting or restoring each other's incompatible files.
+
+9. Your docker/build-push-action@v6 step sets cache-to: type=gha,mode=max instead of mode=min on a multi-stage Dockerfile (like cicd-lab's builder + runtime). What is the practical difference between mode=min and mode=max here, and what repo-level limit makes mode=max risky if you have many workflows?
+
+In mode mid, only layers that are part of the final stage gets cached.In max all layers across all stages get cached.
+Github enforeces a strict 10GB cache limit per repository.Since mode=max exports every intermediate layers, a single docker build cache can easily take up 1-3 GB on its own.Once the total cache size exceeds 10GB limit, github automatically deletes the least recently used cache entries to make room for new ones.If multipe workflows, matrix combinations or active PRs all push large mode=max caches simultaniously, they will evict each other causing frequent cache misses and forcing slow full rebuilds across the entire repository.
+
+10 A developer decides to speed up CI by caching the .env file and the compiled /home/appuser/.local directory with a key based only on ${{ github.ref }}. Give two distinct failure modes this introduces (one security, one correctness).
+
+first you should never commit your .env.caches are not encrypted with per branch secrets and readable by any workflow running on the same branch or child branch or PR created from that branch.If that env is cached on main, any PR inclueding external PRs or untrusted branch can restore that cache and read or exfiltrate the env secrets.
+
+Because cache key only uses github.ref instead of hashing the requirements file, the key never changes across commits on that branch.So github gets an extact same cache hit on every run and refused to overwrite existing cache, forcing CI to reinstall new dependencies on every run or if workflow skips dependency install job on a cache hit, it runs agains outdated package versions.As mentioned earlier deleted packages remain comiled inside .local, allowing tests to pass with gost dependencies that are no longer in requirements. 
+
+
