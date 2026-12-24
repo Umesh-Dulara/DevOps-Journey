@@ -1,6 +1,6 @@
 # 📅 DevOps Journey — Progress Calendar
 
-> **Started**: October 7, 2026 | **Phase 1**: ✅ Complete | **Phase 2**: ✅ Complete | **Phase 3**: 🔄 In Progress (Day 41/56) 🚀
+> **Started**: October 7, 2026 | **Phase 1**: ✅ Complete | **Phase 2**: ✅ Complete | **Phase 3**: 🔄 In Progress (Day 44/56) 🚀
 
 ---
 
@@ -31,8 +31,8 @@
 |-----|-----|-----|-----|-----|-----|-----|
 | | **1** 🟢 | **2** 🟢 | 3 | 4 | **5** 🟢 | 6 |
 | 7 | **8** 🟢 | **9** 🟢 | **10** 🟢 | 11 | 12 | 13 |
-| 14 | 15 | 16 | 17 | 18 | 19 | 20 |
-| 21 | 22 | 23 | 24 | 25 | 26 | 27 |
+| 14 | 15 | 16 | 17 | 18 | 19 | **20** 🟢 |
+| **21** 🟢 | **22** 🟢 | **23** 🟢 | **24** 🟢 | 25 | 26 | 27 |
 | 28 | 29 | 30 | 31 | | | |
 
 🟢 = DevOps study day
@@ -99,6 +99,9 @@
 | **Day 39** | GitHub Actions: Anatomy & First Workflow | Dec 5 (Sat) | — | `workflow_check/check_workflow.sh` |
 | **Day 40** | Env Vars, Secrets & Contexts | Dec 9 (Wed) | 9.5/10 | `audit_workflows/audit_workflows.sh` (started Dec 8) |
 | **Day 41** | Matrix Builds, `needs` & Conditionals | Dec 10 (Thu) | — | `first_workflow/lint_notify.yml` |
+| **Day 42** | 🛠️ Mini-Project: CI on Every PR | Dec 20–21 (Sun–Mon) | — | `cicd-lab/.github/workflows/ci.yml` — Week 6 complete |
+| **Day 43** | CD vs Continuous Deployment & Pipeline Design | Dec 22 (Tue) | — | `cd-skeleton.yml` + `minimal_workflow/` |
+| **Day 44** | Caching Dependencies & Docker Layers | Dec 23–24 (Wed–Thu) | 10/10 | `actions/cache` + `type=gha` layers |
 
 ---
 
@@ -106,14 +109,14 @@
 
 | Metric | Value |
 |--------|-------|
-| **Calendar days elapsed** | 73 (Oct 7 → Dec 18) |
-| **Curriculum days completed** | 40 (Day 34 skipped — reference only) |
+| **Calendar days elapsed** | 79 (Oct 7 → Dec 24) |
+| **Curriculum days completed** | 43 (Day 34 skipped — reference only) |
 | **Phase 1 complete** | ✅ (21/21) |
 | **Phase 2 complete** | ✅ (13/14 — Day 34 skipped by design) |
-| **Phase 3 progress** | 🔄 (6/21 — Days 36–41 complete) |
-| **Active study days** | 32 out of 73 |
-| **Consistency** | 44% (32/73 days active) |
-| **Avg days completed per study day** | 1.25 |
+| **Phase 3 progress** | 🔄 (9/21 — Days 36–44 complete) |
+| **Active study days** | 37 out of 79 |
+| **Consistency** | 47% (37/79 days active) |
+| **Avg days completed per study day** | 1.16 |
 | **Double sessions** | 9 times (Days 32+33 on Nov 13 is the latest) |
 | **Study pattern** | Night owl 🦉 — peaks at 9 PM–2 AM |
 
@@ -124,7 +127,7 @@
 ```
 Phase 1:  ████████████████████████████ 21/21 ✅ COMPLETE
 Phase 2:  ████████████████████████████ 14/14 ✅ COMPLETE
-Phase 3:  ████████░░░░░░░░░░░░░░░░░░░░  6/21 🔄 IN PROGRESS (Day 41/56)
+Phase 3:  ████████████░░░░░░░░░░░░░░░░  9/21 🔄 IN PROGRESS (Day 44/56)
 ```
 
 ---
@@ -143,6 +146,7 @@ Phase 3:  ████████░░░░░░░░░░░░░░░�
 - [x] 🟢 Week 5 complete — production-ready Docker image (Nov 14)
 - [x] 🟢 Phase 2 complete → CI/CD begins 🚀 (Nov 14)
 - [x] 🟢 First GitHub Actions workflow + audit script (Dec 5–9)
+- [x] 🟢 Week 6 complete — CI on every PR + CD skeleton (Dec 21–22)
 
 ---
 
@@ -150,4 +154,4 @@ Phase 3:  ████████░░░░░░░░░░░░░░░�
 > Your strongest pattern: **double sessions** — you've done 2 curriculum days in a single sitting 9 times. That's where you get your speed advantage.
 
 > [!NOTE]
-> Updated: December 18, 2026 (15:57 IST)
+> Updated: December 24, 2026 (15:49 IST)
