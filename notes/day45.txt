@@ -1,0 +1,77 @@
+1. Yesterday (Day 44) you used actions/cache to speed up pip install. What breaks if you use actions/cache instead of actions/upload-artifact to pass a compiled binary or test report from a build job to a deploy job?
+
+If other parallel jobs or workflows write large cache at the same time, guthub can silently evict your artifact once the 10GB limit exceeds.If two runs use a predictable key or collide on a commit SHA during re-runs, the downstream job could pull an older run's artifact instead of current runs artifact.Unlike actions/download-artifact, which explicitly fails the step if the expected file from the current run isnt found, a cache miss will let the downstream job to continue with the missing files unless there are custom failure checks.
+
+2. You add a test job that uploads report.xml, and a publish job in the same workflow that runs actions/download-artifact. If publish runs and fails saying the artifact doesn't exist, what are the two most likely reasons in your workflow setup?
+
+Publish job does not have needs: test.
+Name missmatch between jobs.Upload job didnt name the artifact with name: report.xml or publish used a different name.
+
+3. Your release.yml triggers on push: tags: ["v*.*.*"]. A teammate commits a fix to main, runs git push origin main, and wonders why no release was created; another teammate pushes a tag named v1.0 and hits the same issue. Why didn't either push trigger the workflow?
+
+Because workflow only triggers on expected tag format.So a push or different tag style wont trigger the workflow.
+
+4. In Day 40 you learned about GITHUB_TOKEN and least-privilege permissions. What specifically breaks in release.yml if you leave contents: read (the default) or omit packages: write?
+
+It will fail to create a release and attaching release assets.Github releases are tied to the repository's git content/tags API.without write permission API reject the request with an error.Ommiting packages: write will stop workflow from pushing image or packages to github container registry.When login authenticates to ghrc.io using github token and runs docker push ghrc.io denies the upload because the token lacks write scope to the package registry.
+
+5. Find the bugs: Look at this release.yml snippet — there are two bugs that will cause the workflow to fail. Find both and explain what breaks:
+yaml
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+  packages: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/UmeshDulara/cicd-lab:${{ github.ref_name }}
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+
+First the tag formatting.Docker and OCI image repository name must be strictly lowercase.So it will fail to push the image to the registry.
+Next is gh release create is missing the github token.Unlike actions/checkout or doker/login-action the github CLI does not automatically read secrets.GITHUB_TOKEN unless you explicitly pass it into the step's enviorenment variables.
+
+6. Your release.yml tags every pushed Docker image with both the semver tag (e.g. 1.0.0) and the full commit SHA. Why is tagging with the commit SHA still necessary if you already have 1.0.0, and what goes wrong in production if a deploy pipeline pulls :latest instead?
+
+because semver tags are mutable.Which means someone can accidentally or intentionally can move the tag pointer to different image.So when production pulls it that could be risky.But commit SHA tags are cryptographically tied to one exact source code state, giving you an unchangeble audit trail of what is running on production.
+
+As mentioned earlier latest is a dynamic tag.Which means it will move the latest tag pointer to the new image as soon as an image is pushed(vary on how the tagging is done).So servers or kubernetes pods scaling up at different times will pull different versions of the code.You cannot simply re-run the deploy pipeline to roll back.Because latest already points to the broken image, leaving you without a known-good tag to revert to.Container runtimes see that latest already exist locally on the node and skip pulling the new image entirely, silently leaving old code running. 
+
+7. In release.yml, you logged into ghcr.io using secrets.GITHUB_TOKEN without creating any secret in repo settings. Why does GITHUB_TOKEN work here, and when would you be forced to create a Personal Access Token (or Docker Hub access token) instead?
+
+Github token is a temporary, scoped authentication token that ephemeral for a workflow and ghrc.io is natively integrated with github's permission system.When you grant write permission to a workflow, that short lived token is authorized to push container images directly to ghrc.io under repository that triggered the workflow, with no manual secret setup.
+You need PATs for these scenarios
+
+- Pushing to external registries : github token is only recognized by github services.Pushing to docker.io requires a doker hub access token.
+- Pushing to a different repository's ghrc.io package: Github token is strictly scoped to the single repository running the workflow.If a workflow tries to push an another repos registry, it will reject it unless you use a PAT with write permission across repos.
+- Truggering downstream workflows : Actions performed using github tokens do not trigger other workflows to prevent infinite loops.If you need to gh release create to kick off a seperate deploy workflow, you must use a PAT or github app token instead.
+
+8. You released v1.2.0 (added a new /metrics endpoint) and v1.2.1 (fixed a typo). Next, you refactor /metrics in a way that renames its JSON fields and breaks existing monitoring clients, and you tag it v1.3.0. What semver rule did you violate, and what breaks for downstream users who configured their systems to auto-update 1.x?
+
+In semver, Major must be incremented whenever you make breaking API change.Minor reserved strictly for adding new functionality in a backward compatible way.Patch strictly reserved for backward compatible bug fixes.
+So this broke the first rule.
+
+Dependency managers and deployment tools configured with ^1.0.0 or 1.x trust semver guarantees automatically pull v1.3.0 without human approval.Because /metrics renamed its JSON fields, downstream functions expect old field names either crach with missing key errors or silently read null/0 values blinding users to real data.
+
+9. Write a workflow job: Write a GitHub Actions test job that runs pytest --junitxml=report.xml, uploads report.xml even if the tests fail, and keeps the artifact for 7 days.
+
+/home/umesh-dulara/Desktop/devops-journey/phase3-cicd/test_report/test_report.yml
+
+10. A team builds and tests a Docker image in ci.yml, then runs docker build a second time in release.yml on tag push without pinning base image digests or requirements.txt versions. Why is rebuilding from scratch on release risky even if ci.yml passed 5 minutes earlier?
+
+explained in day43.txt question 3.
+
+
+
