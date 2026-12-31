@@ -1,0 +1,58 @@
+1. Your repo has a ci.yml that runs on every PR, yet broken code still lands on main after a rushed Friday fix. How did it get onto main without violating any workflow file, and what actually enforces the gate?
+
+You can bypass a CI with a commit message skip flags ([skip ci], [ci skip], [no ci], [skip actions],[action skip].Or direct push to the main could still land broken code on main.Branch protection rules enforce the actual gate.
+
+2. You enable required status checks on main, but allow repository admins to bypass the rule for "emergencies." Why does that single exception undermine the pipeline even in a 1-person team?
+
+This exception undermine the pipeline because human error rises under pressure and skipping CI during an emergency could create larger outages.
+
+3. Yesterday you tagged v1.0.0 on main and teammates pulled the branch. What breaks for everyone else if main allows force pushes after a git rebase, and why does branch protection block them by default?
+
+When you rebase the main, the head on main is moved ahead and all the rebased commits have new SHA hashes.So if force push is allowed, the remote main pointer is overwritten and all commits ahead of the pushed version are removed from main's history.Which means that teammate pulled the rebased main now have local commits that no longer exist on the remote, causing merge conflicts or duplicate commits when they next push or pull because force pushed main and teammates main have diverged - they share a common ancestor followed by two completely different commit histories.After a rebase and force push v1.0.0 still point to the old commit that is no longer a part of main's history making it a dangling tag.
+
+Branch protection block force pushes by default to preserve an immutable, append only history on shared branches so collaborators, tags and pipelines can rely on commits never disappearing.
+
+4. PR #1 and PR #2 both branch off main at commit A and both pass CI. PR #1 renames a function and merges first; now GitHub blocks PR #2 from merging even though its checks are green and there are zero git merge conflicts — why?
+
+Because branch protection rules have require branches to be up to date before merging checked.Eventhough github sees zero textual conflicts they can still cause sementic/logical conflicts when merged.
+
+5. What's wrong with this .github/CODEOWNERS file if your goal is to protect your entire CI/CD and build setup? Name two ways a change could still alter how your app builds or deploys without requiring your review.
+text
+*                        @teammate
+.github/workflows/ci.yml @Umesh-Dulara
+
+only the ci is assigned to me.
+changing dockerfile or other workflows does not require my review.Even editing CODEOWNERS file itself doesnt require a review.
+
+6. Write a .github/dependabot.yml file for a repo whose Dockerfile lives inside a docker/ subdirectory (not the repo root), and that also needs weekly update PRs for its GitHub Actions and Python dependencies.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+
+7. Your CI already runs linters, integration tests, and Docker builds automatically. What kinds of problems can automated checks not catch that a PR template and CODEOWNERS are designed to surface before merge?
+
+Automated CI checks verify that the code works according to existing tests, whereas a PR template and CODEOWNERS catch intent, business logic, architectural impact and operational risks that machine cannot evaluate.Automated tools can read what changed in diff but they cannot understand why it changed or what happens outside the codebase.Even when tests are green, domain experts in CODEOWNERS spot systematic risks that automated checks miss.
+
+8. Your ci.yml uses paths-ignore for **.md files, and main requires the lint and docker-build status checks to pass. You open a PR that only updates README.md — what happens to the merge button, and why?
+
+PR button will be locked until you run the ci.yml manually on that commit because merge to main require lint and docker-build status checks.But the workflow never ran so its stuck on a permanent "Expected — Waiting for status to be reported" state.  
+
+9. You configure main to require a single status check named test, while ci.yml runs test with a 3-version Python matrix (3.10, 3.11, 3.12). What happens to PRs when the matrix runs, and why?
+
+Github only reports expanded job names when using strategy.matrix.Since branch protection looks for an existing string match (test), and nothing in the workflow ever reports test, the required check never resolves.So PR will be stuck as in the previous answer.
+
+10. Why is referencing a third-party action by a moving branch like @main (or even @v4) risky, and how does Dependabot make stricter pinning practical?
+
+Because they are mutabale pointers that can be changed or compromised at anytime without changing anything on workflow file, exposing your CI/CD runners and secrets to supply chain attacks or sudden breaking changes.Dependabot makes pinning to an immutable full commit SHA practical by automatically tracking upstream releases and opening PRs to update those SHA hashes for you.
